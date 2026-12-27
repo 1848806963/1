@@ -2,29 +2,25 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>跨年素材库</title>
+  <title>歌词索引 - ge_ci</title>
   <style>
-    body { font-family: sans-serif; max-width: 900px; margin: 40px auto; padding: 0 20px; background: #111; color: #eee; }
-    h2 { border-bottom: 1px solid #333; padding-bottom: 8px; margin-top: 40px; }
-    video, img { max-width: 100%; border-radius: 8px; margin: 10px 0; display: block; }
-    audio { width: 100%; margin: 10px 0; }
-    .gallery { display: flex; flex-wrap: wrap; gap: 10px; }
-    .gallery img { width: 280px; height: 180px; object-fit: cover; }
+    body { background:#111; color:#eee; font-family:sans-serif; max-width:800px; margin:40px auto; padding:0 20px; }
+    pre { background:#1c1c1c; padding:16px; border-radius:8px; white-space:pre-wrap; line-height:1.6; }
   </style>
 </head>
 <body>
-  <h1>🎆 跨年素材索引</h1>
+  <h1>歌词文件 (ge_ci)</h1>
+  <pre id="lyrics">正在加载歌词...</pre>
 
-  <h2>视频</h2>
-  <video controls width="800" src="yanhua_1080p.mp4"></video>
-
-  <h2>图片</h2>
-  <div class="gallery">
-    <img src="images/pic1.jpg" alt="图片1">
-    <img src="images/pic2.jpg" alt="图片2">
-  </div>
-
-  <h2>音频</h2>
-  <audio controls src="audio/music.mp3"></audio>
+  <script>
+    fetch('yi_ren_xing_zhe_____xin_hua.lrc')
+      .then(res => res.text())
+      .then(text => {
+        document.getElementById('lyrics').textContent = text;
+      })
+      .catch(err => {
+        document.getElementById('lyrics').textContent = '加载失败: ' + err.message;
+      });
+  </script>
 </body>
 </html>
