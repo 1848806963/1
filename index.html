@@ -2,25 +2,93 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>歌词索引 - ge_ci</title>
+  <title>歌词同步播放器 - ge_ci</title>
   <style>
-    body { background:#111; color:#eee; font-family:sans-serif; max-width:800px; margin:40px auto; padding:0 20px; }
-    pre { background:#1c1c1c; padding:16px; border-radius:8px; white-space:pre-wrap; line-height:1.6; }
+    body { background: #121212; color: #eee; font-family: sans-serif; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 20px; color: #aaa; text-align: center; }
+    audio { width: 100%; margin: 20px 0; }
+    #lyrics-container {
+      height: 400px; overflow-y: auto; border: 1px solid #333;
+      border-radius: 12px; padding: 180px 16px; background: #1c1c1c;
+      scroll-behavior: smooth;
+    }
+    .lyric-line {
+      padding: 10px 0; font-size: 18px; color: #666;
+      transition: color 0.3s, transform 0.3s, font-size 0.3s;
+      text-align: center; cursor: pointer;
+    }
+    .lyric-line:hover { color: #aaa; }
+    .lyric-line.active { color: #4ade80; font-weight: bold; font-size: 22px; transform: scale(1.08); }
+    #status { font-size: 14px; color: #f87171; margin-top: 10px; text-align: center; }
   </style>
 </head>
 <body>
-  <h1>歌词文件 (ge_ci)</h1>
-  <pre id="lyrics">正在加载歌词...</pre>
+  <h1>🎵 一人行者 - 心华 (同步歌词)</h1>
+  <audio id="audio" controls preload="metadata"></audio>
+  <div id="lyrics-container"><div id="lyrics"></div></div>
+  <div id="status"></div>
 
   <script>
-    fetch('yi_ren_xing_zhe_____xin_hua.lrc')
-      .then(res => res.text())
-      .then(text => {
-        document.getElementById('lyrics').textContent = text;
-      })
-      .catch(err => {
-        document.getElementById('lyrics').textContent = '加载失败: ' + err.message;
+    const AUDIO_URL = 'https://1848806963.github.io/yin_ping/yi_ren_xing_zhe_____xin_hua.mp3';
+    const LRC_URL   = 'https://1848806963.github.io/ge_ci/yi_ren_xing_zhe_____xin_hua.lrc';
+
+    const audio = document.getElementById('audio');
+    const lyricsEl = document.getElementById('lyrics');
+    const container = document.getElementById('lyrics-container');
+    const statusEl = document.getElementById('status');
+
+    audio.src = AUDIO_URL;
+    let lines = [];
+    let currentActiveIndex = -1;
+
+    function parseLRC(text) {
+      const result = [];
+      const regex = /\[(\d{2}):(\d{2})\.(\d{2,3})\](.*)/g;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        const min = parseInt(match[1], 10);
+        const sec = parseInt(match[2], 10);
+        const ms = match[3].length === 2 ? parseInt(match[3], 10) * 10 : parseInt(match[3], 10);
+        const time = min * 60 + sec + ms / 1000;
+        const lyric = match[4].trim();
+        if (lyric) result.push({ time, text: lyric });
+      }
+      result.sort((a, b) => a.time - b.time);
+      return result;
+    }
+
+    function renderLyrics() {
+      lyricsEl.innerHTML = '';
+      lines.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'lyric-line';
+        div.textContent = item.text;
+        div.addEventListener('click', () => { audio.currentTime = item.time; audio.play(); });
+        lyricsEl.appendChild(div);
       });
+    }
+
+    function highlight(time) {
+      let currentIndex = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (time >= lines[i].time) currentIndex = i; else break;
+      }
+      if (currentIndex === currentActiveIndex) return;
+      currentActiveIndex = currentIndex;
+      document.querySelectorAll('.lyric-line').forEach((el, idx) => el.classList.toggle('active', idx === currentIndex));
+      if (currentIndex >= 0) {
+        const activeEl = document.querySelectorAll('.lyric-line')[currentIndex];
+        container.scrollTo({ top: activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2, behavior: 'smooth' });
+      }
+    }
+
+    fetch(LRC_URL)
+      .then(res => { if (!res.ok) throw new Error(`LRC 加载失败: ${res.status}`); return res.text(); })
+      .then(text => { lines = parseLRC(text); renderLyrics(); })
+      .catch(err => { statusEl.textContent = '加载歌词出错：' + err.message; });
+
+    audio.addEventListener('timeupdate', () => highlight(audio.currentTime));
+    audio.addEventListener('seeked', () => highlight(audio.currentTime));
   </script>
 </body>
 </html>
